@@ -412,18 +412,47 @@
                 font-size: 1.9rem;
             }
 
+            .store-card {
+                min-height: 0;
+                justify-content: flex-start;
+                padding: 18px;
+            }
+
+            .store-description {
+                min-height: 0;
+                margin-bottom: 12px;
+            }
+
+            .store-location-line {
+                margin-top: 0;
+                margin-bottom: 12px;
+            }
+
             .store-footer {
                 flex-direction: column;
                 align-items: stretch;
+                margin-top: 0;
             }
 
             .footer-actions {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 46px;
                 width: 100%;
-                justify-content: space-between;
+                gap: 10px;
             }
 
-            .view-btn,
+            .view-btn {
+                grid-column: 1;
+                width: 100%;
+                text-align: center;
+            }
+
+            .store-share-btn {
+                grid-column: 2;
+            }
+
             .rate-btn {
+                grid-column: 1 / -1;
                 width: 100%;
                 text-align: center;
             }
@@ -505,7 +534,7 @@
                 <div class="store-footer">
                     <div class="footer-actions">
                         <a class="view-btn" href="{{ store.public_url }}">לצפייה בעסק</a>
-                        <button type="button" class="store-share-btn" aria-label="שתף את {{ store.name }}" data-share-url="{{ store.public_share_url }}" data-share-title="{{ store.name }}">
+                        <button type="button" class="store-share-btn" aria-label="שתף את {{ store.name }}" data-share-url="{{ store.public_share_url }}" data-share-title="{{ store.name }}" data-share-image="{{ store.share_image_url }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <circle cx="18" cy="5" r="3"></circle>
                                 <circle cx="6" cy="12" r="3"></circle>
@@ -598,13 +627,47 @@ businessSearchForm?.addEventListener('submit', () => {
     }
 });
 
+function storeImageShareFile(button, title) {
+    const image = button.closest('.store-card')?.querySelector('.store-thumb');
+    const source = image?.currentSrc || image?.src || '';
+    if (!source.startsWith('data:image/')) return null;
+
+    try {
+        const commaIndex = source.indexOf(',');
+        const metadata = source.slice(5, commaIndex);
+        const mimeType = metadata.split(';')[0].toLowerCase();
+        if (commaIndex < 0 || !metadata.includes(';base64') || !mimeType.startsWith('image/')) {
+            return null;
+        }
+
+        const binary = window.atob(source.slice(commaIndex + 1));
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+            bytes[index] = binary.charCodeAt(index);
+        }
+
+        const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1].replace('svg+xml', 'svg');
+        const safeTitle = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 60) || 'golan-pick-store';
+        return new File([bytes], `${safeTitle}.${extension}`, { type: mimeType });
+    } catch (_error) {
+        return null;
+    }
+}
+
 document.querySelectorAll('.store-share-btn').forEach(button => {
     button.addEventListener('click', async () => {
         const link = button.dataset.shareUrl || window.location.href;
         const title = button.dataset.shareTitle || document.title;
         try {
             if (navigator.share) {
-                await navigator.share({ title, url: link });
+                const shareData = { title, text: `${title} | Golan Pick`, url: link };
+                const imageFile = storeImageShareFile(button, title);
+                const shareDataWithImage = imageFile ? { ...shareData, files: [imageFile] } : null;
+                await navigator.share(
+                    shareDataWithImage && navigator.canShare?.(shareDataWithImage)
+                        ? shareDataWithImage
+                        : shareData
+                );
                 return;
             }
             await navigator.clipboard.writeText(link);

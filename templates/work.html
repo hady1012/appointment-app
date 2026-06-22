@@ -233,10 +233,167 @@
             justify-content: flex-start;
         }
 
-        .location-status {
+        .location-picker {
+            margin-top: 14px;
+            padding: 18px;
+            border: 1px solid #dbe3ee;
+            border-radius: 16px;
+            background: #f8fafc;
+        }
+
+        .location-picker-intro {
+            margin: -2px 0 14px;
             color: #64748b;
+            line-height: 1.6;
+            font-size: 0.92rem;
+            font-weight: 650;
+        }
+
+        .coordinate-picker {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: end;
+            margin-top: 12px;
+        }
+
+        .coordinate-picker input {
+            direction: ltr;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .coordinate-help {
+            display: block;
+            margin-top: 7px;
+            color: #64748b;
+            font-size: 0.82rem;
+            line-height: 1.55;
+        }
+
+        .map-provider-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .map-provider-actions a[aria-disabled="true"] {
+            pointer-events: none;
+            opacity: 0.48;
+        }
+
+        .location-status {
+            padding: 11px 13px;
+            border: 1px solid #dbe3ee;
+            border-radius: 10px;
+            background: #fff;
+            color: #475569;
             font-weight: 700;
-            margin-top: 8px;
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+
+        .location-status[data-state="success"] {
+            border-color: #86efac;
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .location-status[data-state="warning"] {
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #92400e;
+        }
+
+        .location-status[data-state="error"] {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .location-map-preview {
+            width: 100%;
+            height: 260px;
+            margin-top: 12px;
+            border: 1px solid #dbe3ee;
+            border-radius: 12px;
+            background: #e2e8f0;
+        }
+
+        .location-map-preview[hidden] {
+            display: none;
+        }
+
+        [data-theme="dark"] .location-picker {
+            border-color: rgba(148, 163, 184, 0.28);
+            background: #101815;
+        }
+
+        [data-theme="dark"] .location-picker-intro,
+        [data-theme="dark"] .coordinate-help {
+            color: #b8c7c2;
+        }
+
+        [data-theme="dark"] .location-status {
+            border-color: rgba(148, 163, 184, 0.28);
+            background: #0b1210;
+            color: #d8e5df;
+        }
+
+        [data-theme="dark"] .location-status[data-state="success"] {
+            border-color: rgba(74, 222, 128, 0.42);
+            background: #123528;
+            color: #bbf7d0;
+        }
+
+        [data-theme="dark"] .location-status[data-state="warning"] {
+            border-color: rgba(250, 204, 21, 0.42);
+            background: #352b10;
+            color: #fef08a;
+        }
+
+        [data-theme="dark"] .location-status[data-state="error"] {
+            border-color: rgba(248, 113, 113, 0.42);
+            background: #361b18;
+            color: #fecaca;
+        }
+
+        @media (max-width: 768px) {
+            .location-picker {
+                padding: 14px;
+            }
+
+            .coordinate-picker {
+                grid-template-columns: 1fr;
+            }
+
+            .coordinate-picker button,
+            .location-tools > * {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .map-provider-actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .map-provider-actions > * {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .location-map-preview {
+                height: 220px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .map-provider-actions {
+                grid-template-columns: 1fr;
+            }
         }
 
         .day-grid {
@@ -813,23 +970,44 @@
                 <input type="text" name="description" value="{{ store.description if store else '' }}" minlength="10" maxlength="500" required>
             </div>
 
-            <div style="margin-top:14px;">
-                <label>מיקום העסק (לא חובה)</label>
+            <div class="location-picker">
+                <label>מיקום העסק</label>
+                <p class="location-picker-intro">שמור כתובת ברורה ללקוחות ובחר נקודה מדויקת בכניסה לעסק. הקואורדינטות המדויקות ישמשו את כל אפליקציות הניווט.</p>
                 <input type="text" id="locationInput" name="location" value="{{ store.location if store else '' }}" maxlength="255" placeholder="רחוב, עיר או שם המקום">
                 <input type="hidden" id="locationLatInput" name="location_lat" value="{{ store.location_lat if store and store.location_lat is not none else '' }}">
                 <input type="hidden" id="locationLngInput" name="location_lng" value="{{ store.location_lng if store and store.location_lng is not none else '' }}">
+
+                <div class="coordinate-picker">
+                    <div>
+                        <label for="coordinatePasteInput">קואורדינטות מדויקות או קישור מפה</label>
+                        <input type="text" id="coordinatePasteInput" inputmode="decimal" autocomplete="off" placeholder="33.123456, 35.123456 או קישור Google Maps">
+                    </div>
+                    <button type="button" class="secondary-btn" id="applyCoordinatesBtn">השתמש בנקודה</button>
+                </div>
+                <small class="coordinate-help">ב-Google Maps: לחץ לחיצה ארוכה בטלפון או קליק ימני במחשב על הכניסה המדויקת, העתק את הקואורדינטות והדבק כאן.</small>
+
                 <div class="location-tools">
-                    <button type="button" class="secondary-btn" id="useCurrentLocationBtn">בחר מיקום מהמכשיר</button>
-                    <a class="secondary-btn" id="previewMapBtn" href="#" target="_blank" rel="noopener">פתח במפה</a>
+                    <button type="button" class="secondary-btn" id="useCurrentLocationBtn">מצא מיקום GPS מדויק</button>
+                    <button type="button" class="secondary-btn" id="copyCoordinatesBtn">העתק קואורדינטות</button>
                     <button type="button" class="secondary-btn" id="clearLocationBtn">נקה מיקום</button>
                 </div>
-                <div class="location-status" id="locationStatus">
+
+                <div class="map-provider-actions" id="ownerMapActions" aria-label="פתיחת מיקום באפליקציית מפה">
+                    <a class="secondary-btn" data-map-provider="google" href="#" target="_blank" rel="noopener">Google Maps</a>
+                    <a class="secondary-btn" data-map-provider="waze" href="#" target="_blank" rel="noopener">Waze</a>
+                    <a class="secondary-btn" data-map-provider="apple" href="#" target="_blank" rel="noopener">Apple Maps</a>
+                    <a class="secondary-btn" data-map-provider="osm" href="#" target="_blank" rel="noopener">OpenStreetMap</a>
+                </div>
+
+                <div class="location-status" id="locationStatus" aria-live="polite" data-state="{% if store and store.location_lat is not none and store.location_lng is not none %}success{% else %}info{% endif %}">
                     {% if store and store.location_lat is not none and store.location_lng is not none %}
-                    נשמר מיקום מדויק במפה.
+                    נשמר מיקום מדויק: {{ '%.7f'|format(store.location_lat) }}, {{ '%.7f'|format(store.location_lng) }}
                     {% else %}
-                    אפשר לשמור כתובת בלבד, או לבחור מיקום מדויק מהמכשיר.
+                    הוסף נקודה מדויקת באמצעות GPS או קואורדינטות כדי שהלקוחות יגיעו לכניסה הנכונה.
                     {% endif %}
                 </div>
+
+                <iframe class="location-map-preview" id="locationMapPreview" title="תצוגה מקדימה של מיקום העסק" loading="lazy" referrerpolicy="no-referrer-when-downgrade" hidden></iframe>
             </div>
 
             <div style="margin-top:14px;">
@@ -1003,77 +1181,240 @@ bindRemoveButtons();
 const locationInput = document.getElementById('locationInput');
 const locationLatInput = document.getElementById('locationLatInput');
 const locationLngInput = document.getElementById('locationLngInput');
+const coordinatePasteInput = document.getElementById('coordinatePasteInput');
+const applyCoordinatesBtn = document.getElementById('applyCoordinatesBtn');
 const useCurrentLocationBtn = document.getElementById('useCurrentLocationBtn');
-const previewMapBtn = document.getElementById('previewMapBtn');
+const copyCoordinatesBtn = document.getElementById('copyCoordinatesBtn');
 const clearLocationBtn = document.getElementById('clearLocationBtn');
 const locationStatus = document.getElementById('locationStatus');
+const locationMapPreview = document.getElementById('locationMapPreview');
+const ownerMapLinks = document.querySelectorAll('[data-map-provider]');
+let locationWatchId = null;
+let locationWatchTimer = null;
+let bestLocationPosition = null;
+let locationCaptureActive = false;
 
-function updateMapPreviewLink() {
-    if (!previewMapBtn) {
-        return;
-    }
-
-    const lat = locationLatInput?.value;
-    const lng = locationLngInput?.value;
-    const text = locationInput?.value?.trim();
-
-    if (lat && lng) {
-        previewMapBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
-        return;
-    }
-
-    previewMapBtn.href = text
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`
-        : '#';
+function setLocationStatus(message, state = 'info') {
+    if (!locationStatus) return;
+    locationStatus.textContent = message;
+    locationStatus.dataset.state = state;
 }
 
+function currentCoordinates() {
+    const lat = Number.parseFloat(locationLatInput?.value || '');
+    const lng = Number.parseFloat(locationLngInput?.value || '');
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat, lng };
+}
+
+function parseCoordinatePair(rawValue) {
+    const value = String(rawValue || '').trim();
+    if (!value) return null;
+
+    let decoded = value;
+    try {
+        decoded = decodeURIComponent(value);
+    } catch (_error) {}
+
+    const patterns = [
+        /@(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/,
+        /!3d(-?\d{1,2}(?:\.\d+)?).*?!4d(-?\d{1,3}(?:\.\d+)?)/,
+        /(?:query|destination|ll)=(-?\d{1,2}(?:\.\d+)?)(?:%2C|,|\s)+(-?\d{1,3}(?:\.\d+)?)/i,
+        /(-?\d{1,2}(?:\.\d+)?)(?:\s*,\s*|\s+)(-?\d{1,3}(?:\.\d+)?)/
+    ];
+
+    for (const pattern of patterns) {
+        const match = decoded.match(pattern);
+        if (!match) continue;
+        const lat = Number.parseFloat(match[1]);
+        const lng = Number.parseFloat(match[2]);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+            return { lat, lng };
+        }
+    }
+
+    return null;
+}
+
+function mapProviderUrls() {
+    const coordinates = currentCoordinates();
+    const address = locationInput?.value?.trim() || '';
+    const label = locationInput?.value?.trim() || 'Business location';
+
+    if (coordinates) {
+        const pair = `${coordinates.lat.toFixed(7)},${coordinates.lng.toFixed(7)}`;
+        return {
+            google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pair)}`,
+            waze: `https://www.waze.com/ul?ll=${encodeURIComponent(pair)}&navigate=yes`,
+            apple: `https://maps.apple.com/?ll=${encodeURIComponent(pair)}&q=${encodeURIComponent(label)}`,
+            osm: `https://www.openstreetmap.org/?mlat=${coordinates.lat.toFixed(7)}&mlon=${coordinates.lng.toFixed(7)}#map=18/${coordinates.lat.toFixed(7)}/${coordinates.lng.toFixed(7)}`
+        };
+    }
+
+    if (address) {
+        return {
+            google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
+            waze: `https://www.waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`,
+            apple: `https://maps.apple.com/?q=${encodeURIComponent(address)}`,
+            osm: `https://www.openstreetmap.org/search?query=${encodeURIComponent(address)}`
+        };
+    }
+
+    return null;
+}
+
+function updateMapTools() {
+    const urls = mapProviderUrls();
+    ownerMapLinks.forEach(link => {
+        const url = urls?.[link.dataset.mapProvider];
+        link.href = url || '#';
+        link.setAttribute('aria-disabled', url ? 'false' : 'true');
+    });
+
+    const coordinates = currentCoordinates();
+    if (copyCoordinatesBtn) copyCoordinatesBtn.disabled = !coordinates;
+
+    if (!locationMapPreview) return;
+    if (!coordinates) {
+        locationMapPreview.hidden = true;
+        locationMapPreview.removeAttribute('src');
+        return;
+    }
+
+    const pair = `${coordinates.lat.toFixed(7)},${coordinates.lng.toFixed(7)}`;
+    const nextSource = `https://www.google.com/maps?q=${encodeURIComponent(pair)}&z=18&output=embed`;
+    if (locationMapPreview.src !== nextSource) locationMapPreview.src = nextSource;
+    locationMapPreview.hidden = false;
+}
+
+function setPreciseCoordinates(lat, lng, sourceLabel, accuracy = null) {
+    const normalizedLat = Number(lat).toFixed(7);
+    const normalizedLng = Number(lng).toFixed(7);
+    locationLatInput.value = normalizedLat;
+    locationLngInput.value = normalizedLng;
+    if (coordinatePasteInput) coordinatePasteInput.value = `${normalizedLat}, ${normalizedLng}`;
+    if (locationInput && !locationInput.value.trim()) locationInput.value = `${normalizedLat}, ${normalizedLng}`;
+
+    const accuracyCopy = Number.isFinite(accuracy) ? `, דיוק משוער ±${Math.round(accuracy)} מטר` : '';
+    setLocationStatus(`נשמרה נקודה מדויקת באמצעות ${sourceLabel}: ${normalizedLat}, ${normalizedLng}${accuracyCopy}.`, 'success');
+    updateMapTools();
+}
+
+function stopLocationWatch() {
+    if (locationWatchId !== null) navigator.geolocation.clearWatch(locationWatchId);
+    if (locationWatchTimer) clearTimeout(locationWatchTimer);
+    locationWatchId = null;
+    locationWatchTimer = null;
+}
+
+function finishLocationCapture(errorMessage = '') {
+    if (!locationCaptureActive) return;
+    locationCaptureActive = false;
+    stopLocationWatch();
+    useCurrentLocationBtn.disabled = false;
+
+    if (bestLocationPosition) {
+        const { latitude, longitude, accuracy } = bestLocationPosition.coords;
+        setPreciseCoordinates(latitude, longitude, 'GPS', accuracy);
+        bestLocationPosition = null;
+        return;
+    }
+
+    setLocationStatus(errorMessage || 'לא התקבל מיקום. ודא שאישרת הרשאת מיקום ונסה שוב מחוץ למבנה.', 'error');
+}
+
+applyCoordinatesBtn?.addEventListener('click', () => {
+    const coordinates = parseCoordinatePair(coordinatePasteInput?.value);
+    if (!coordinates) {
+        setLocationStatus('לא מצאתי קואורדינטות תקינות. הדבק זוג כמו 33.123456, 35.123456 או קישור מפה מלא שמכיל את הנקודה.', 'error');
+        return;
+    }
+    setPreciseCoordinates(coordinates.lat, coordinates.lng, 'המפה');
+});
+
+coordinatePasteInput?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        applyCoordinatesBtn?.click();
+    }
+});
+
 locationInput?.addEventListener('input', () => {
-    if (locationLatInput) locationLatInput.value = '';
-    if (locationLngInput) locationLngInput.value = '';
-    if (locationStatus) locationStatus.textContent = 'הכתובת נשמרת כחיפוש במפה. למיקום מדויק לחץ על בחירת מיקום מהמכשיר.';
-    updateMapPreviewLink();
+    if (currentCoordinates()) {
+        setLocationStatus('הכתובת השתנתה. הנקודה המדויקת נשמרה — פתח אחת מהמפות וודא שהיא עדיין בכניסה הנכונה.', 'warning');
+    } else {
+        setLocationStatus('נשמרת כתובת לחיפוש. מומלץ להוסיף גם נקודה מדויקת באמצעות GPS או קואורדינטות.', 'info');
+    }
+    updateMapTools();
 });
 
 useCurrentLocationBtn?.addEventListener('click', () => {
     if (!navigator.geolocation) {
-        if (locationStatus) locationStatus.textContent = 'הדפדפן לא תומך בבחירת מיקום.';
+        setLocationStatus('הדפדפן לא תומך בבחירת מיקום. אפשר להדביק קואורדינטות מ-Google Maps.', 'error');
         return;
     }
 
+    stopLocationWatch();
+    bestLocationPosition = null;
+    locationCaptureActive = true;
     useCurrentLocationBtn.disabled = true;
-    if (locationStatus) locationStatus.textContent = 'מבקש הרשאה למיקום...';
+    setLocationStatus('מודד GPS ומחפש את הקריאה המדויקת ביותר… מומלץ לעמוד ליד הכניסה לעסק.', 'info');
 
-    navigator.geolocation.getCurrentPosition(
+    locationWatchId = navigator.geolocation.watchPosition(
         position => {
-            const lat = position.coords.latitude.toFixed(6);
-            const lng = position.coords.longitude.toFixed(6);
-            locationLatInput.value = lat;
-            locationLngInput.value = lng;
-            if (!locationInput.value.trim()) {
-                locationInput.value = `${lat}, ${lng}`;
+            if (!bestLocationPosition || position.coords.accuracy < bestLocationPosition.coords.accuracy) {
+                bestLocationPosition = position;
+                setLocationStatus(`נמצאה קריאה בדיוק ±${Math.round(position.coords.accuracy)} מטר. ממשיך לנסות לשפר…`, 'info');
             }
-            if (locationStatus) locationStatus.textContent = 'נשמר מיקום מדויק במפה.';
-            useCurrentLocationBtn.disabled = false;
-            updateMapPreviewLink();
+            if (position.coords.accuracy <= 20) finishLocationCapture();
         },
-        () => {
-            if (locationStatus) locationStatus.textContent = 'לא ניתן לקבל מיקום. אפשר להקליד כתובת ולפתוח במפה.';
-            useCurrentLocationBtn.disabled = false;
-            updateMapPreviewLink();
+        error => {
+            const message = error.code === 1
+                ? 'הרשאת המיקום נדחתה. אשר גישה למיקום בדפדפן או הדבק קואורדינטות מהמפה.'
+                : 'לא התקבל אות GPS מדויק. נסה ליד חלון או מחוץ למבנה, או הדבק קואורדינטות מהמפה.';
+            finishLocationCapture(message);
         },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
+
+    locationWatchTimer = setTimeout(() => finishLocationCapture(), 14000);
+});
+
+copyCoordinatesBtn?.addEventListener('click', async () => {
+    const coordinates = currentCoordinates();
+    if (!coordinates) return;
+    const pair = `${coordinates.lat.toFixed(7)}, ${coordinates.lng.toFixed(7)}`;
+    try {
+        await navigator.clipboard.writeText(pair);
+        setLocationStatus(`הקואורדינטות הועתקו: ${pair}`, 'success');
+    } catch (_error) {
+        if (coordinatePasteInput) {
+            coordinatePasteInput.focus();
+            coordinatePasteInput.select();
+        }
+        setLocationStatus('סמן והעתק את הקואורדינטות מהשדה.', 'warning');
+    }
 });
 
 clearLocationBtn?.addEventListener('click', () => {
+    locationCaptureActive = false;
+    stopLocationWatch();
+    bestLocationPosition = null;
     if (locationInput) locationInput.value = '';
     if (locationLatInput) locationLatInput.value = '';
     if (locationLngInput) locationLngInput.value = '';
-    if (locationStatus) locationStatus.textContent = 'המיקום נוקה.';
-    updateMapPreviewLink();
+    if (coordinatePasteInput) coordinatePasteInput.value = '';
+    if (useCurrentLocationBtn) useCurrentLocationBtn.disabled = false;
+    setLocationStatus('המיקום והנקודה המדויקת נוקו.', 'info');
+    updateMapTools();
 });
 
-updateMapPreviewLink();
+const savedCoordinates = currentCoordinates();
+if (savedCoordinates && coordinatePasteInput) {
+    coordinatePasteInput.value = `${savedCoordinates.lat.toFixed(7)}, ${savedCoordinates.lng.toFixed(7)}`;
+}
+updateMapTools();
 
 function resizePhotoToDataUrl(file, maxSize = 1000, quality = 0.78) {
     return new Promise((resolve, reject) => {

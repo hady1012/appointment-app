@@ -79,6 +79,28 @@
             margin: 14px 0 2px;
         }
 
+        .map-actions-label {
+            width: 100%;
+            margin-bottom: 1px;
+            color: rgba(255,255,255,0.82);
+            font-size: 0.86rem;
+            font-weight: 750;
+        }
+
+        .precise-location-badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            margin-top: 9px;
+            padding: 5px 9px;
+            border: 1px solid rgba(134, 239, 172, 0.48);
+            border-radius: 999px;
+            background: rgba(22, 101, 52, 0.36);
+            color: #dcfce7;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
         .map-btn {
             display: inline-flex;
             align-items: center;
@@ -538,13 +560,23 @@
         <h1>{{ store.name }}</h1>
         {% if store.location %}
         <div class="store-location">{{ store.location }}</div>
+        {% endif %}
+        {% if store.location_lat is not none and store.location_lng is not none %}
+        <div class="precise-location-badge">מיקום מדויק נשמר עבור הניווט</div>
+        {% endif %}
+        {% if store.location or (store.location_lat is not none and store.location_lng is not none) %}
         <div class="map-actions">
+            <div class="map-actions-label">בחר אפליקציית ניווט</div>
             {% if store.location_lat is not none and store.location_lng is not none %}
-            <a class="map-btn" href="https://www.google.com/maps/search/?api=1&query={{ store.location_lat }},{{ store.location_lng }}" target="_blank" rel="noopener">Google Maps</a>
-            <a class="map-btn" href="https://waze.com/ul?ll={{ store.location_lat }},{{ store.location_lng }}&navigate=yes" target="_blank" rel="noopener">Waze</a>
+            <a class="map-btn" href="https://www.google.com/maps/dir/?api=1&destination={{ store.location_lat }},{{ store.location_lng }}" target="_blank" rel="noopener">Google Maps</a>
+            <a class="map-btn" href="https://www.waze.com/ul?ll={{ store.location_lat }},{{ store.location_lng }}&navigate=yes" target="_blank" rel="noopener">Waze</a>
+            <a class="map-btn" href="https://maps.apple.com/?daddr={{ store.location_lat }},{{ store.location_lng }}&dirflg=d" target="_blank" rel="noopener">Apple Maps</a>
+            <a class="map-btn" href="https://www.openstreetmap.org/?mlat={{ store.location_lat }}&mlon={{ store.location_lng }}#map=18/{{ store.location_lat }}/{{ store.location_lng }}" target="_blank" rel="noopener">OpenStreetMap</a>
             {% else %}
-            <a class="map-btn" href="https://www.google.com/maps/search/?api=1&query={{ store.location|urlencode }}" target="_blank" rel="noopener">Google Maps</a>
-            <a class="map-btn" href="https://waze.com/ul?q={{ store.location|urlencode }}&navigate=yes" target="_blank" rel="noopener">Waze</a>
+            <a class="map-btn" href="https://www.google.com/maps/dir/?api=1&destination={{ store.location|urlencode }}" target="_blank" rel="noopener">Google Maps</a>
+            <a class="map-btn" href="https://www.waze.com/ul?q={{ store.location|urlencode }}&navigate=yes" target="_blank" rel="noopener">Waze</a>
+            <a class="map-btn" href="https://maps.apple.com/?daddr={{ store.location|urlencode }}&dirflg=d" target="_blank" rel="noopener">Apple Maps</a>
+            <a class="map-btn" href="https://www.openstreetmap.org/search?query={{ store.location|urlencode }}" target="_blank" rel="noopener">OpenStreetMap</a>
             {% endif %}
         </div>
         {% endif %}
@@ -554,7 +586,7 @@
             ({{ ratings_summary.count }} דירוגים)
         </div>
         <div class="share-business-box">
-            <button type="button" class="share-business-btn" id="businessShareBtn" aria-label="שתף את העסק" data-share-url="{{ public_share_url }}" data-share-title="{{ store.name }}">
+            <button type="button" class="share-business-btn" id="businessShareBtn" aria-label="שתף את העסק" data-share-url="{{ public_share_url }}" data-share-title="{{ store.name }}" data-share-image="{{ store_icon }}">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="18" cy="5" r="3"></circle>
                     <circle cx="6" cy="12" r="3"></circle>
@@ -943,13 +975,48 @@ document.getElementById('ratingModal').addEventListener('click', function (e) {
     }
 });
 
+function businessImageShareFile(title) {
+    const image = document.querySelector('.store-gallery img');
+    const source = image?.currentSrc || image?.src || '';
+    if (!source.startsWith('data:image/')) return null;
+
+    try {
+        const commaIndex = source.indexOf(',');
+        const metadata = source.slice(5, commaIndex);
+        const mimeType = metadata.split(';')[0].toLowerCase();
+        if (commaIndex < 0 || !metadata.includes(';base64') || !mimeType.startsWith('image/')) {
+            return null;
+        }
+
+        const binary = window.atob(source.slice(commaIndex + 1));
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+            bytes[index] = binary.charCodeAt(index);
+        }
+
+        const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1].replace('svg+xml', 'svg');
+        const safeTitle = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 60) || 'golan-pick-store';
+        return new File([bytes], `${safeTitle}.${extension}`, { type: mimeType });
+    } catch (_error) {
+        return null;
+    }
+}
+
 businessShareBtn?.addEventListener('click', async () => {
     const link = businessShareBtn.dataset.shareUrl || window.location.href;
     const title = businessShareBtn.dataset.shareTitle || document.title;
     try {
         if (navigator.share) {
-            await navigator.share({ title, url: link });
-            businessShareStatus.textContent = 'הקישור מוכן לשיתוף';
+            const shareData = { title, text: `${title} | Golan Pick`, url: link };
+            const imageFile = businessImageShareFile(title);
+            const shareDataWithImage = imageFile ? { ...shareData, files: [imageFile] } : null;
+            const includesImage = Boolean(
+                shareDataWithImage && navigator.canShare?.(shareDataWithImage)
+            );
+            await navigator.share(includesImage ? shareDataWithImage : shareData);
+            businessShareStatus.textContent = includesImage
+                ? 'התמונה והקישור מוכנים לשיתוף'
+                : 'הקישור מוכן לשיתוף';
             return;
         }
         await navigator.clipboard.writeText(link);

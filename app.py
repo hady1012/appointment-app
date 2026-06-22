@@ -41,7 +41,7 @@ STORE_SLUG_CACHE = {"created_at": None, "items": {}}
 STORE_SLUG_CACHE_TTL = 60
 OWNER_VIEW_CACHE = {}
 OWNER_VIEW_CACHE_TTL = 25
-ASSET_VERSION = "20260622-desktop-presentation-v4"
+ASSET_VERSION = "20260622-mobile-location-share"
 REMINDER_TRAFFIC_LAST_RUN = None
 REMINDER_TRAFFIC_INTERVAL = timedelta(minutes=3)
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
@@ -2714,8 +2714,10 @@ def add_store():
         category = clean_text(normalize_category_name(request.form["category"]), min_len=2, max_len=80)
         description = clean_text(request.form["description"], min_len=10, max_len=500)
         location = clean_optional_text(request.form.get("location"), max_len=255)
-        location_lat = clean_optional_coordinate(request.form.get("location_lat"), -90, 90)
-        location_lng = clean_optional_coordinate(request.form.get("location_lng"), -180, 180)
+        raw_location_lat = (request.form.get("location_lat") or "").strip()
+        raw_location_lng = (request.form.get("location_lng") or "").strip()
+        location_lat = clean_optional_coordinate(raw_location_lat, -90, 90)
+        location_lng = clean_optional_coordinate(raw_location_lng, -180, 180)
         reminder_minutes = clean_reminder_minutes(request.form.get("reminder_minutes_before"))
         try:
             image_urls = build_store_image_list([], request.files.getlist("image_file[]"))
@@ -2739,7 +2741,11 @@ def add_store():
             flash("Please enter a valid store location, or leave it empty.")
             return redirect(url_for("work"))
 
-        if (request.form.get("location_lat") and location_lat is None) or (request.form.get("location_lng") and location_lng is None):
+        if bool(raw_location_lat) != bool(raw_location_lng):
+            flash("Please provide both latitude and longitude, or clear the precise map pin.")
+            return redirect(url_for("work"))
+
+        if raw_location_lat and (location_lat is None or location_lng is None):
             flash("Please choose a valid map location, or clear it.")
             return redirect(url_for("work"))
 
@@ -2834,8 +2840,10 @@ def update_store(store_id):
         category = clean_text(normalize_category_name(request.form["category"]), min_len=2, max_len=80)
         description = clean_text(request.form["description"], min_len=10, max_len=500)
         location = clean_optional_text(request.form.get("location"), max_len=255)
-        location_lat = clean_optional_coordinate(request.form.get("location_lat"), -90, 90)
-        location_lng = clean_optional_coordinate(request.form.get("location_lng"), -180, 180)
+        raw_location_lat = (request.form.get("location_lat") or "").strip()
+        raw_location_lng = (request.form.get("location_lng") or "").strip()
+        location_lat = clean_optional_coordinate(raw_location_lat, -90, 90)
+        location_lng = clean_optional_coordinate(raw_location_lng, -180, 180)
         reminder_minutes = clean_reminder_minutes(request.form.get("reminder_minutes_before"))
         try:
             image_urls = build_store_image_list(
@@ -2865,7 +2873,11 @@ def update_store(store_id):
             flash("Please enter a valid store location, or leave it empty.")
             return redirect(url_for("work"))
 
-        if (request.form.get("location_lat") and location_lat is None) or (request.form.get("location_lng") and location_lng is None):
+        if bool(raw_location_lat) != bool(raw_location_lng):
+            flash("Please provide both latitude and longitude, or clear the precise map pin.")
+            return redirect(url_for("work"))
+
+        if raw_location_lat and (location_lat is None or location_lng is None):
             flash("Please choose a valid map location, or clear it.")
             return redirect(url_for("work"))
 
@@ -2983,6 +2995,7 @@ def pick():
                 "location_lng": row[7],
                 "public_url": store_details_url(row[0], row[1]),
                 "public_share_url": store_share_url(row[0], row[1], parse_json_list(row[5])),
+                "share_image_url": url_for("store_share_image", store_id=row[0], _external=True),
             }
             for row in cursor.fetchall()
         ]
@@ -3188,6 +3201,10 @@ def store_share_image(store_id):
                 response = app.response_class(image_bytes, mimetype=mimetype)
                 response.headers["Cache-Control"] = "public, max-age=86400"
                 response.headers["Content-Length"] = str(len(image_bytes))
+                extension = "jpg" if image_kind in {"jpeg", "jpg"} else image_kind
+                response.headers["Content-Disposition"] = (
+                    f'inline; filename="store-{store_id}-share.{extension}"'
+                )
                 return response
 
     if is_valid_image_url(primary_image):
