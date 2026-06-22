@@ -41,7 +41,7 @@ STORE_SLUG_CACHE = {"created_at": None, "items": {}}
 STORE_SLUG_CACHE_TTL = 60
 OWNER_VIEW_CACHE = {}
 OWNER_VIEW_CACHE_TTL = 25
-ASSET_VERSION = "20260622-mobile-location-share"
+ASSET_VERSION = "20260622-mobile-hero-location-share"
 REMINDER_TRAFFIC_LAST_RUN = None
 REMINDER_TRAFFIC_INTERVAL = timedelta(minutes=3)
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
