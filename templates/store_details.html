@@ -4,12 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ store.name }}</title>
-    {% set store_icon = store.image_urls[0] if store.image_urls else url_for('static', filename='golan-heights-hero.jpeg', _external=True) %}
+    {% set store_icon = url_for('store_share_image', store_id=store.id, _external=True) %}
     <meta name="apple-mobile-web-app-title" content="{{ store.name }}">
     <meta property="og:title" content="{{ store.name }}">
     <meta property="og:description" content="{{ store.description or 'Book an appointment on Golan Pick' }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Golan Pick">
+    <meta property="og:url" content="{{ public_store_url }}">
     <meta property="og:image" content="{{ store_icon }}">
+    <meta property="og:image:alt" content="{{ store.name }}">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ store.name }}">
+    <meta name="twitter:description" content="{{ store.description or 'Book an appointment on Golan Pick' }}">
     <meta name="twitter:image" content="{{ store_icon }}">
     <link rel="apple-touch-icon" href="{{ store_icon }}">
     <link rel="icon" href="{{ store_icon }}">
@@ -548,7 +554,7 @@
             ({{ ratings_summary.count }} דירוגים)
         </div>
         <div class="share-business-box">
-            <button type="button" class="share-business-btn" id="businessShareBtn" aria-label="שתף את העסק" data-share-url="{{ public_store_url }}" data-share-title="{{ store.name }}">
+            <button type="button" class="share-business-btn" id="businessShareBtn" aria-label="שתף את העסק" data-share-url="{{ public_share_url }}" data-share-title="{{ store.name }}">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="18" cy="5" r="3"></circle>
                     <circle cx="6" cy="12" r="3"></circle>

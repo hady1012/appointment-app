@@ -4592,12 +4592,104 @@ html[data-theme="light"] body {
     bottom: 68px !important;
 }
 
+.accessibility-widget[data-position="custom"].panel-align-right .accessibility-panel {
+    left: auto !important;
+    right: 0 !important;
+}
+
+.accessibility-launcher {
+    pointer-events: auto !important;
+}
+
 .accessibility-panel {
     border-radius: 14px !important;
 }
 
 .accessibility-panel-title h2 {
     background: #18589c !important;
+}
+
+.accessibility-credit {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #d9e1ee;
+    color: #64748b;
+    text-align: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.accessibility-credit a {
+    color: #18589c;
+    font-weight: 850;
+    text-decoration: none;
+}
+
+.accessibility-credit a:hover,
+.accessibility-credit a:focus-visible {
+    text-decoration: underline;
+}
+
+[data-theme="dark"] .accessibility-credit {
+    border-top-color: rgba(148, 163, 184, 0.32);
+    color: #cbd5e1;
+}
+
+[data-theme="dark"] .accessibility-credit a {
+    color: #93c5fd;
+}
+
+/* Presentation-ready desktop form proportions; mobile layout remains unchanged. */
+@media (min-width: 993px) {
+    .dashboard-wrap .day-box {
+        display: grid;
+        grid-template-columns: minmax(130px, 180px) minmax(0, 1fr);
+        gap: 20px;
+        align-items: center;
+        padding: 16px 18px !important;
+    }
+
+    .dashboard-wrap .day-box > strong {
+        margin: 0;
+        text-align: right;
+    }
+
+    .dashboard-wrap .day-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+        margin-top: 0 !important;
+    }
+
+    .dashboard-wrap .day-grid label {
+        margin-bottom: 6px;
+        font-size: 0.9rem;
+    }
+
+    .dashboard-wrap .day-grid input,
+    .dashboard-wrap .day-grid select {
+        min-height: 50px;
+    }
+
+    .page-wrap .search-box {
+        padding: 18px !important;
+    }
+
+    .page-wrap .search-grid {
+        grid-template-columns: minmax(320px, 1.55fr) minmax(230px, 0.8fr) 132px !important;
+        gap: 10px !important;
+    }
+
+    .page-wrap .search-grid input,
+    .page-wrap .search-grid select,
+    .page-wrap .search-grid button {
+        min-height: 56px !important;
+        margin: 0 !important;
+    }
+
+    .page-wrap .search-grid button {
+        min-width: 132px !important;
+        padding-inline: 22px !important;
+    }
 }
 
 .appointment-period-tools {

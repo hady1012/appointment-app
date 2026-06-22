@@ -1,5 +1,7 @@
 import os
 import base64
+import binascii
+import hashlib
 import json
 import re
 import secrets
@@ -39,7 +41,7 @@ STORE_SLUG_CACHE = {"created_at": None, "items": {}}
 STORE_SLUG_CACHE_TTL = 60
 OWNER_VIEW_CACHE = {}
 OWNER_VIEW_CACHE_TTL = 25
-ASSET_VERSION = "20260602-share-speed-credit"
+ASSET_VERSION = "20260622-desktop-presentation-v4"
 REMINDER_TRAFFIC_LAST_RUN = None
 REMINDER_TRAFFIC_INTERVAL = timedelta(minutes=3)
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
@@ -119,6 +121,12 @@ def store_details_url(store_id, store_name=None, external=False):
     if store_name:
         return url_for("store_details_by_slug", store_slug=slugify_store_name(store_name), _external=external)
     return url_for("store_details", store_id=store_id, _external=external)
+
+
+def store_share_url(store_id, store_name, image_urls=None):
+    primary_image = image_urls[0] if image_urls else ""
+    image_version = hashlib.sha1(primary_image.encode("utf-8")).hexdigest()[:10] if primary_image else ASSET_VERSION
+    return f"{store_details_url(store_id, store_name, external=True)}?{urlencode({'image': image_version})}"
 
 
 def clear_store_slug_cache():
@@ -2974,7 +2982,7 @@ def pick():
                 "location_lat": row[6],
                 "location_lng": row[7],
                 "public_url": store_details_url(row[0], row[1]),
-                "public_share_url": store_details_url(row[0], row[1], external=True),
+                "public_share_url": store_share_url(row[0], row[1], parse_json_list(row[5])),
             }
             for row in cursor.fetchall()
         ]
@@ -3146,6 +3154,48 @@ def store_details_by_slug(store_slug):
     return "Store not found", 404
 
 
+@app.route("/store/<int:store_id>/share-image")
+def store_share_image(store_id):
+    """Expose the primary store photo as a crawler-friendly image response."""
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("SELECT image_urls FROM stores WHERE id = %s", (store_id,))
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
+
+    if not row:
+        return "Store not found", 404
+
+    image_urls = parse_json_list(row[0])
+    primary_image = image_urls[0] if image_urls else ""
+
+    if primary_image.startswith("data:image/"):
+        header, separator, payload = primary_image.partition(",")
+        match = re.fullmatch(r"data:image/(jpeg|jpg|png|webp);base64", header, flags=re.IGNORECASE)
+        if separator and match:
+            try:
+                image_bytes = base64.b64decode(payload, validate=True)
+            except (binascii.Error, ValueError):
+                image_bytes = b""
+
+            if image_bytes:
+                image_kind = match.group(1).lower()
+                mimetype = "image/jpeg" if image_kind in {"jpeg", "jpg"} else f"image/{image_kind}"
+                response = app.response_class(image_bytes, mimetype=mimetype)
+                response.headers["Cache-Control"] = "public, max-age=86400"
+                response.headers["Content-Length"] = str(len(image_bytes))
+                return response
+
+    if is_valid_image_url(primary_image):
+        return redirect(primary_image, code=302)
+
+    return redirect(url_for("static", filename="golan-heights-hero.jpeg"), code=302)
+
+
 @app.route("/store/<int:store_id>")
 def store_details(store_id):
     conn = get_connection()
@@ -3248,6 +3298,7 @@ def store_details(store_id):
         "store_details.html",
         store=store,
         public_store_url=store_details_url(store_id, store["name"], external=True),
+        public_share_url=store_share_url(store_id, store["name"], store["image_urls"]),
         services=services,
         appointments=appointments,
         is_owner_view=is_owner_view,
