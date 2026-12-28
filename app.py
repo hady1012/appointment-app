@@ -2,6 +2,7 @@ import os
 import base64
 import binascii
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -21,14 +22,28 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 
+DEBUG_MODE = os.environ.get("FLASK_DEBUG") == "1"
+
+
+def load_secret_key():
+    secret_key = os.environ.get("FLASK_SECRET_KEY")
+    if secret_key:
+        return secret_key
+    if DEBUG_MODE:
+        # Local development only: sessions reset every time the app restarts.
+        return secrets.token_hex(32)
+    raise RuntimeError("FLASK_SECRET_KEY is not set. Set it, or use FLASK_DEBUG=1 for local development.")
+
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "x8sK29!akL#92jF@pQz")
+app.secret_key = load_secret_key()
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 SESSION_KEEP_ALIVE = timedelta(days=7)
 app.permanent_session_lifetime = SESSION_KEEP_ALIVE
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = not DEBUG_MODE
 APP_TIMEZONE = ZoneInfo(os.environ.get("APP_TIMEZONE", "Asia/Jerusalem"))
 STORE_OPTIONAL_SCHEMA_READY = False
 OWNER_SESSION_SCHEMA_READY = False
@@ -186,6 +201,22 @@ def get_store_id_by_slug(store_slug):
     finally:
         cursor.close()
         conn.close()
+
+
+@app.before_request
+def block_cross_site_posts():
+    # Browsers send this header, so forms on other websites cannot act as a logged-in user.
+    if request.method == "POST" and request.headers.get("Sec-Fetch-Site") == "cross-site":
+        return jsonify({"error": "cross-site request blocked"}), 403
+    return None
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 
 
 @app.context_processor
@@ -3446,9 +3477,10 @@ def book(store_id):
 @app.route("/tasks/send-reminders", methods=["GET", "POST"])
 def send_reminders():
     reminder_secret = os.environ.get("REMINDER_SECRET")
-    provided_secret = request.headers.get("X-Reminder-Secret") or request.args.get("secret")
+    # Header only: a secret in the URL ends up in server logs and browser history.
+    provided_secret = request.headers.get("X-Reminder-Secret", "")
 
-    if not reminder_secret or provided_secret != reminder_secret:
+    if not reminder_secret or not hmac.compare_digest(provided_secret.encode(), reminder_secret.encode()):
         return jsonify({"error": "unauthorized"}), 401
 
     result = send_due_reminder_emails()
@@ -3694,4 +3726,4 @@ def my_bookings():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=DEBUG_MODE)
