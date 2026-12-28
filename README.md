@@ -4,16 +4,6 @@ A full-stack Flask web app for booking appointments with local businesses. Custo
 
 ## Live Demo
 
-Production URL:
-
-https://golanpick.com/
-
-WWW URL:
-
-https://www.golanpick.com/
-
-Render fallback URL:
-
 https://appointment-app-2-1k3v.onrender.com/
 
 ## Main Features
