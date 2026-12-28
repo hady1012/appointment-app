@@ -155,8 +155,13 @@ Example:
 
 ```bash
 DATABASE_URL=postgresql://user:password@host/database?sslmode=require
-FLASK_SECRET_KEY=my_super_secret_key_123
+FLASK_SECRET_KEY=paste_a_long_random_value
+FLASK_DEBUG=1
 ```
+
+Create a random key with `python -c "import secrets; print(secrets.token_hex(32))"`.
+
+Use `FLASK_DEBUG=1` only on your own computer, never on a public server. Without it, the app needs `FLASK_SECRET_KEY` to start and sends login cookies over HTTPS only.
 
 5. Run the app:
 
@@ -365,10 +370,10 @@ The app sends:
 The reminder email needs a scheduled request. The endpoint checks due reminders from the current time through the next 10 minutes, so it still works if the scheduler is a little late. Use your host's scheduler, cron-job.org, GitHub Actions, or any external cron service to call this every 5 minutes:
 
 ```bash
-curl -X POST "https://golanpick.com/tasks/send-reminders?secret=YOUR_REMINDER_SECRET"
+curl -X POST -H "X-Reminder-Secret: YOUR_REMINDER_SECRET" "https://your-domain.example/tasks/send-reminders"
 ```
 
-Use the same value in the URL that you set for `REMINDER_SECRET`.
+Send the same value that you set for `REMINDER_SECRET` in the `X-Reminder-Secret` header. The app does not accept it in the URL.
 
 ## Security Notes
 
